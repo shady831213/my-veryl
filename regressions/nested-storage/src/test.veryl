@@ -1,0 +1,40 @@
+proto module Port (
+    value: output logic<8>,
+);
+module First for Port (
+    value: output logic<8>,
+) {
+    assign value = 8'h51;
+}
+module Second for Port (
+    value: output logic<8>,
+) {
+    assign value = 8'ha2;
+}
+module Storage::<CELL: Port> for Port (
+    value: output logic<8>,
+) {
+    inst leaf: CELL ( value );
+}
+module Queue::<STORE: Port> (
+    value: output logic<8>,
+) {
+    inst store: STORE ( value );
+}
+#[test(nested_module_arguments)]
+module NestedStorageTest {
+    inst clk: $tb::clock_gen;
+    var a: logic<8>;
+    var b: logic<8>;
+    inst first: Queue::<Storage::<First>> (
+        value: a,
+    );
+    inst second: Queue::<Storage::<Second>> (
+        value: b,
+    );
+    initial {
+        clk.next();
+        $assert(a == 8'h51 && b == 8'ha2, "NESTED_STORAGE_BINDING");
+        $finish();
+    }
+}

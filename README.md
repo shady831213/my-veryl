@@ -36,6 +36,11 @@ For testing the post-release upstream commit, select `upstream-75c47070`
 [Candidate comparison and reproduction](CANDIDATE-75c47070.md) explains why
 two patches are still needed. These are not new names for the release recipes.
 
+For the post-v0.23.0 compiler with upstream nested module argument resolution,
+select `upstream-7e5c4e61-generic-struct`. It uses the official standard
+library at the pinned upstream revision. See [the three compiler regressions
+and upstream fixes](UPSTREAM.md#compiler-candidate-7e5c4e61).
+
 The launcher verifies source and ordered patch hashes, builds with zero patch
 fuzz, serializes installation, records provenance and verifies cached executable
 bytes. `MY_VERYL_CACHE_DIR` selects a compiler cache; the default is `.run/tools`

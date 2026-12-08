@@ -1,5 +1,28 @@
 # Upstream tracking
 
+## Compiler candidate 7e5c4e61
+
+The `upstream-7e5c4e61-generic-struct` recipe pins [this upstream
+commit](https://github.com/veryl-lang/veryl/commit/7e5c4e613bc79619148cab1350f5081719550838)
+and uses its official standard library byte-for-byte. The native
+`nested-storage` regression passes on this unmodified commit and fails on
+v0.23.0. The compiler includes [upstream signature resolution work](https://github.com/veryl-lang/veryl/pull/3825);
+the recipe carries no nested-module or FIFO patch.
+
+| Native reproducer | Unmodified compiler | Compiler patch |
+| --- | --- | --- |
+| `generic-forwarding` | Child parameter overrides are lost (`FORWARD_128`). | [Issue #3834](https://github.com/veryl-lang/veryl/issues/3834), [PR #3837](https://github.com/veryl-lang/veryl/pull/3837) |
+| `generic-width` | A legal select is checked against the nested interface's default width. | [Issue #3835](https://github.com/veryl-lang/veryl/issues/3835), [PR #3838](https://github.com/veryl-lang/veryl/pull/3838) |
+| `struct-member-width` | A run-time struct initializer changes adjacent fields (`NEIGHBORS_INTACT`). | [Issue #3836](https://github.com/veryl-lang/veryl/issues/3836), [PR #3839](https://github.com/veryl-lang/veryl/pull/3839) |
+
+The patches carry the upstream PR changes separately so each can be retired
+after its fix lands and the corresponding reproducer passes. The candidate
+passes all three reproducers, the nested-module case, the basic tests and
+the wide-array case on CC and Cranelift with native DUT reuse disabled,
+seed 23 and backend validation at every step.
+
+## November 24 checkpoint
+
 Checked 2026-11-24. Official release remains v0.22.1; the checked master is
 `75c47070ca1f89428390229c3502df409e139645`. Status alone is not compiler
 qualification; dated repair tests are recorded below.

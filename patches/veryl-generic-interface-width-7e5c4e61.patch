@@ -1,0 +1,94 @@
+diff --git a/crates/analyzer/src/ir/signature.rs b/crates/analyzer/src/ir/signature.rs
+index 580938b..41ff8ab 100644
+--- a/crates/analyzer/src/ir/signature.rs
++++ b/crates/analyzer/src/ir/signature.rs
+@@ -262,6 +262,30 @@ impl Signature {
+                         .append(&mut found.inner_namespace().paths.to_vec());
+                 }
+             }
++        } else {
++            // Known template arguments still size nested interfaces. Symbolic
++            // caller arguments cannot be substituted by name in the callee.
++            let path = context.resolve_path(path);
++            for map in path.to_generic_maps() {
++                for (name, arg) in map.map {
++                    let literal = if arg.to_literal().is_some() {
++                        Some(arg)
++                    } else if let Ok(symbol) = symbol_table::resolve(&arg)
++                        && let SymbolKind::GenericParameter(parameter) = &symbol.found.kind
++                    {
++                        parameter
++                            .default_value
++                            .as_ref()
++                            .filter(|value| value.to_literal().is_some())
++                            .cloned()
++                    } else {
++                        None
++                    };
++                    if let Some(literal) = literal {
++                        sig.add_generic_parameter(name, literal);
++                    }
++                }
++            }
+         }
+ 
+         Some(sig)
+diff --git a/crates/analyzer/src/tests/generic_interface_port_tests.rs b/crates/analyzer/src/tests/generic_interface_port_tests.rs
+index effca3a..eebb309 100644
+--- a/crates/analyzer/src/tests/generic_interface_port_tests.rs
++++ b/crates/analyzer/src/tests/generic_interface_port_tests.rs
+@@ -441,3 +441,54 @@ fn generic_interface_port_loop_claims_its_static_prefix() {
+         "{errors:?}"
+     );
+ }
++
++#[test]
++fn generic_interface_width_uses_the_callers_known_argument() {
++    let code = r#"
++    interface MaskPort::<N: u32 = 4> { var mask: logic<N>; }
++    module WidthParent::<N: u32 = 8> (result: output logic<N>) {
++        inst port: MaskPort::<N>;
++        assign port.mask = '1;
++        for i in 0..N :row { assign result[i] = port.mask[i]; }
++    }
++    module Top (result4: output logic<4>, result16: output logic<16>) {
++        inst small_parent: WidthParent::<4> (result: result4);
++        inst large_parent: WidthParent::<16> (result: result16);
++    }
++    "#;
++    let errors = analyze(code);
++    assert!(errors.is_empty(), "{errors:?}");
++}
++
++#[test]
++fn generic_interface_width_still_rejects_out_of_range_selects() {
++    let code = r#"
++    interface MaskPort::<N: u32 = 4> { var mask: logic<N>; }
++    module WidthParent::<N: u32 = 8> (result: output logic) {
++        inst port: MaskPort::<N>;
++        assign port.mask = '1;
++        assign result = port.mask[N];
++    }
++    module Top (result: output logic) { inst dut: WidthParent::<4> (result); }
++    "#;
++    assert!(
++        analyze(code)
++            .iter()
++            .any(|error| matches!(error, AnalyzerError::InvalidSelect { .. }))
++    );
++}
++
++#[test]
++fn generic_interface_width_literal_does_not_capture_the_callers_name() {
++    let code = r#"
++    interface MaskPort::<N: u32 = 2> { var mask: logic<N>; }
++    module WidthParent::<N: u32 = 8> (result: output logic<12>) {
++        inst port: MaskPort::<12>;
++        assign port.mask = '1;
++        for i in 0..12 :row { assign result[i] = port.mask[i]; }
++    }
++    module Top (result: output logic<12>) { inst dut: WidthParent::<4> (result); }
++    "#;
++    let errors = analyze(code);
++    assert!(errors.is_empty(), "{errors:?}");
++}
