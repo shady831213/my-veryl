@@ -8,16 +8,21 @@ technology configuration or generated design snapshots.
 ## Use
 
 ```sh
-bash veryl.sh --toolchain 0.22.1-generic-wide --version
-bash veryl.sh --toolchain 0.22.1-generic-wide-struct --print-bin-dir
+bash veryl.sh --toolchain upstream-6e3ab8ad --version
+bin_dir=$(bash veryl.sh --toolchain upstream-6e3ab8ad --print-bin-dir)
 node --test tests/installer.test.mjs
+node tests/compiler-regressions.mjs "$bin_dir/veryl" .run/compiler-regressions
 ```
 
-Select a recipe explicitly. Both use upstream 0.22.1 at
-`8521c8c21e495916ca33648ddab746320953e11d`, Rust 1.97.0, locked Cargo dependencies
-and `release-verylup`. `generic-wide` preserves the PCIe project's existing two
-patches. `generic-wide-struct` additionally preserves PDMA's member-width fix.
-Extraction does not qualify either project's switch to the other recipe.
+The unpatched recipe pins upstream commit `6e3ab8ad` and its standard library.
+It uses Rust 1.97.0, locked Cargo dependencies and the `release-verylup` build
+profile. The regression runner requires a new output directory and checks the
+expected tests on both CC and Cranelift. See [upstream fixes](UPSTREAM.md#unpatched-compiler-6e3ab8ad).
+
+Earlier pins remain available to projects reproducing an older build.
+The `0.22.1-generic-wide` and `0.22.1-generic-wide-struct` recipes use
+upstream 0.22.1 at `8521c8c21e495916ca33648ddab746320953e11d`; the
+second also carries the struct member-width fix.
 
 Library development with a root Git dependency override and a transitive
 reference needs the additional `0.22.1-generic-wide-struct-override` recipe:
@@ -59,8 +64,8 @@ downstream qualification.
 Regressions are ordinary Veryl projects. Run `veryl test` from each project with
 the chosen compiler on PATH and `VERYL_DUT_REUSE=0`. The `basic` project is shared;
 `generic-width` and `wide-array` preserve the two compiler-fix reproducers.
-`struct-member-width` specifically requires the three-patch recipe and is a
-known failing input on the older recipe, not a passing test to skip silently.
+On the frozen 0.22.1 recipes, `struct-member-width` requires the struct fix.
+The unpatched `upstream-6e3ab8ad` recipe includes that fix upstream.
 Additional patch regressions are retained in the patches themselves.
 See [provenance](PROVENANCE.md) and [upstream status](UPSTREAM.md).
 

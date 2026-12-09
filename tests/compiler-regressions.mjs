@@ -11,6 +11,7 @@ const binary = resolve(binaryArg), output = resolve(outputArg);
 const fixtures = fileURLToPath(new URL('../regressions/', import.meta.url));
 const projects = {
     basic: ['IncrementTest', 'StructWidthTest'],
+    'nested-storage': ['NestedStorageTest'],
     'generic-forwarding': ['ForwardingTest'],
     'generic-width': ['Top'],
     'wide-array': ['Top'],

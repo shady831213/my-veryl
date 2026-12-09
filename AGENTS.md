@@ -24,6 +24,12 @@
 
 ## Current Follow-up
 
+Dec 9: `upstream-6e3ab8ad` pins all three December 8 upstream fixes with
+an empty patch list. See UPSTREAM.md for the merge links and regression cases.
+Each consumer qualifies its own switch. Older pins retain their original inputs.
+
+## Earlier follow-up
+
 Nov24: see CANDIDATE-75c47070.md for the unpatched upstream baseline and the
 two-patch opt-in candidate. Do not delete backports from the pinned release
 recipes or implicitly switch consumers. Run both independent generic fixtures;

@@ -1,5 +1,17 @@
 # Upstream tracking
 
+## Unpatched compiler 6e3ab8ad
+
+The December 8 upstream merges fixed [module parameter forwarding](https://github.com/veryl-lang/veryl/pull/3837),
+[nested interface widths](https://github.com/veryl-lang/veryl/pull/3838) and
+[struct member packing](https://github.com/veryl-lang/veryl/pull/3839).
+The [pinned revision](https://github.com/veryl-lang/veryl/commit/6e3ab8ada4bd5985fddbc7cd511c0147189fb6a3)
+contains all three fixes and the earlier nested storage type fix. The
+`upstream-6e3ab8ad` recipe builds the official compiler and standard library
+from the same verified source archive with an empty patch manifest.
+The corresponding tests are `generic-forwarding`, `generic-width`,
+`struct-member-width` and `nested-storage`.
+
 ## Compiler candidate 7e5c4e61
 
 The `upstream-7e5c4e61-generic-struct` recipe pins [this upstream
