@@ -59,6 +59,48 @@ the caller's environment. Compiler artifacts stay ignored and are not design
 snapshots. Consumers pin a repository commit, choose their recipe and own their
 downstream qualification.
 
+## Consuming registered packages
+
+With `upstream-6e3ab8ad`, `veryl publish` records a package version and its
+source revision in `Veryl.pub`. Push that file to the package repository's
+default branch. `veryl register` lists the project for discovery. A consumer
+still specifies its source in `Veryl.toml`, even for a listed release.
+[Publishing and registration](https://doc.veryl-lang.org/book/06_development_environment/03_publish_project.html)
+
+```toml
+[dependencies]
+my_common_cell = { github = "shady831213/my-veryl-cells", version = "=0.4.0" }
+```
+
+Commit the consumer's `Veryl.lock` to pin the resolved revisions. To recheck
+support after a compiler upgrade, try a version-only dependency in a scratch
+project and run `veryl metadata --format json --format-version 2`. This pin
+rejects both the version-only form and a dependency table with a `registry`
+key. The example above resolves the named package from the repository.
+[Dependency syntax](https://doc.veryl-lang.org/book/06_development_environment/02_dependencies.html)
+
+## Stable SystemVerilog integration names
+
+Give the integration boundary a concrete, non-generic Veryl module. For a
+project named `bridge`, `pub module Top` emits `bridge_Top` by default. A named
+instance such as `u_lane` inside it can select a generic implementation. Connect
+external tools to the top and use authored instance paths for RTL probes.
+
+| Build setting | Effect on emitted names |
+| --- | --- |
+| Default | The top keeps its project prefix. Generic implementations have specialization-specific names. |
+| `hashed_mangled_name = true` | Generic arguments are represented by a hash. The concrete top and its instance name stay the same. |
+| `omit_project_prefix = true` | The top becomes `Top`. The setting also affects other declarations in the project, so check for name collisions at integration. |
+
+Keep configuration in `[properties]` and read it with `$prop::` in the RTL.
+When variants require different physical ports, use `[build].sources` to select
+one authored top with the agreed name. Consume the file list from `veryl build`
+directly. This keeps the SystemVerilog declarations, their uses and source maps
+consistent without a rename script. Recheck any tool binding to an internal
+specialization when changing the compiler, generic arguments or naming options.
+[Build options](https://doc.veryl-lang.org/book/06_development_environment/01_project_configuration/01_build.html) ·
+[Project properties](https://doc.veryl-lang.org/book/05_language_reference/20_project_property.html)
+
 ## Regression and retirement
 
 Regressions are ordinary Veryl projects. Run `veryl test` from each project with
